@@ -358,6 +358,16 @@ public class BestAvailableDamagePanel extends PluginPanel
 		actions.build(type, buildTarget, built ->
 		{
 			building = false;
+			if (buildTarget != selected || type != attackType.getSelectedItem())
+			{
+				// the user changed the target or style while this build was on the client
+				// thread; the listeners already cleared the cards, so showing these would
+				// put the old target's loadouts under the new target's label
+				exportAfterBuild = false;
+				status.setText("Press Build loadouts or Open to refresh");
+				updateBuildEnabled();
+				return;
+			}
 			loadouts = built;
 			builtType = type;
 			builtTarget = buildTarget;
@@ -387,7 +397,6 @@ public class BestAvailableDamagePanel extends PluginPanel
 				status.setText(built.size() + " loadout(s) for " + buildTarget.displayName());
 			}
 			updateBuildEnabled();
-			refreshExportState();
 			if (exportAfterBuild)
 			{
 				exportAfterBuild = false;
@@ -432,6 +441,38 @@ public class BestAvailableDamagePanel extends PluginPanel
 			status.setText(message);
 			refreshExportState();
 		});
+	}
+
+	// test seams: the components a test drives and inspects, EDT only
+
+	JTextField searchField()
+	{
+		return search;
+	}
+
+	JList<MonsterEntry> resultsList()
+	{
+		return results;
+	}
+
+	JComboBox<StyleChoice> styleCombo()
+	{
+		return attackType;
+	}
+
+	JButton buildButton()
+	{
+		return buildButton;
+	}
+
+	JPanel cardsPanel()
+	{
+		return cards;
+	}
+
+	String statusText()
+	{
+		return status.getText();
 	}
 
 	public void dispose()
