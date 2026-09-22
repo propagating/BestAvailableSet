@@ -27,7 +27,6 @@ package com.bestavailabledamage.build;
 import com.bestavailabledamage.data.AttackType;
 import com.bestavailabledamage.data.EquipmentEntry;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -68,9 +67,7 @@ public class VoidBuild implements GuaranteedBuild
 	@Override
 	public List<Loadout> make(BuildContext ctx)
 	{
-		return overlay(ctx)
-			.map(o -> List.of(o.applyTo(ctx.topPlain()).guaranteed(o.getReason())))
-			.orElse(List.of());
+		return GuaranteedBuild.onTopPlain(overlay(ctx), ctx);
 	}
 
 	private static String helmName(AttackType type)
@@ -89,7 +86,6 @@ public class VoidBuild implements GuaranteedBuild
 	/** Best owned item in the slot whose name starts with the prefix (covers (or) and Locked variants). */
 	private static EquipmentEntry named(BuildContext ctx, String slot, String prefix)
 	{
-		return ctx.getFiller().best(ctx.getType(), e -> e.getSlot().equals(slot)
-			&& e.getName().toLowerCase(Locale.ROOT).startsWith(prefix));
+		return ctx.getFiller().best(ctx.getType(), slot, e -> SlotFiller.lowerName(e).startsWith(prefix));
 	}
 }

@@ -82,29 +82,37 @@ public class LoadoutBuilder
 	/** Plain ranked builds only; registered guaranteed builds are not consulted at all. */
 	public List<Loadout> build(Set<Integer> ownedIds, AttackType type, MonsterEntry target, int magicLevel)
 	{
-		List<EquipmentEntry> owned = new ArrayList<>();
-		for (Integer id : ownedIds)
-		{
-			catalog.byId(id).ifPresent(owned::add);
-		}
-		return plainLoadouts(owned, type, target, magicLevel);
+		return plainLoadouts(owned(ownedIds), type, target, magicLevel);
 	}
 
 	public List<Loadout> build(Set<Integer> ownedIds, AttackType type, MonsterEntry target, int magicLevel,
 		BuildOptions options)
+	{
+		return build(owned(ownedIds), type, target, magicLevel, options);
+	}
+
+	/** The owned ids the catalog knows, as entries. */
+	private List<EquipmentEntry> owned(Set<Integer> ownedIds)
 	{
 		List<EquipmentEntry> owned = new ArrayList<>();
 		for (Integer id : ownedIds)
 		{
 			catalog.byId(id).ifPresent(owned::add);
 		}
-		List<Loadout> plain = plainLoadouts(owned, type, target, magicLevel);
+		return owned;
+	}
+
+	private List<Loadout> build(List<EquipmentEntry> owned, AttackType type, MonsterEntry target, int magicLevel,
+		BuildOptions options)
+	{
+		// one filler for the whole build: it remembers the best plain item per slot
+		SlotFiller filler = new SlotFiller(owned);
+		List<Loadout> plain = plainLoadouts(owned, filler, type, target, magicLevel, MAX_LOADOUTS);
 		if (plain.isEmpty())
 		{
 			return plain;
 		}
-		BuildContext ctx = new BuildContext(owned, type, target, magicLevel, options, plain,
-			new SlotFiller(owned), this);
+		BuildContext ctx = new BuildContext(owned, type, target, magicLevel, options, plain, filler, this);
 
 		List<Loadout> out = new ArrayList<>();
 		for (GuaranteedBuild rule : guaranteedBuilds)
@@ -119,7 +127,7 @@ public class LoadoutBuilder
 		}
 		// re-ranked without the cap that dropped `plain` at MAX_LOADOUTS, so a plain build
 		// that turns out to duplicate a guaranteed one does not cost the fill a slot
-		List<Loadout> fill = plainLoadouts(owned, type, target, magicLevel, MAX_LOADOUTS + out.size());
+		List<Loadout> fill = plainLoadouts(owned, filler, type, target, magicLevel, MAX_LOADOUTS + out.size());
 		for (Loadout loadout : fill)
 		{
 			if (out.size() >= MAX_LOADOUTS)
@@ -144,10 +152,11 @@ public class LoadoutBuilder
 	 */
 	public List<Loadout> buildComparison(Set<Integer> ownedIds, MonsterEntry target, int magicLevel, BuildOptions options)
 	{
+		List<EquipmentEntry> owned = owned(ownedIds);
 		Map<AttackType, List<Loadout>> perType = new EnumMap<>(AttackType.class);
 		for (AttackType type : AttackType.values())
 		{
-			perType.put(type, build(ownedIds, type, target, magicLevel, options));
+			perType.put(type, build(owned, type, target, magicLevel, options));
 		}
 		List<Loadout> out = new ArrayList<>();
 		for (AttackType type : AttackType.values())
@@ -158,7 +167,7 @@ public class LoadoutBuilder
 				addUnique(out, cards.get(0));
 			}
 		}
-		List<AttackType> fillOrder = fillOrder(ownedIds, target, magicLevel);
+		List<AttackType> fillOrder = fillOrder(owned);
 		for (int index = 1; out.size() < MAX_LOADOUTS; index++)
 		{
 			boolean anyCard = false;
@@ -185,20 +194,17 @@ public class LoadoutBuilder
 
 	/**
 	 * Melee types by the score of their top ranked weapon, best first (a tie keeps the
-	 * stab, slash, crush order: the sort is stable), then ranged, then magic.
+	 * stab, slash, crush order: the sort is stable), then ranged, then magic. Only the
+	 * weapon ranking is needed for this, not whole loadouts: a melee type's first plain
+	 * loadout is always built around its top ranked weapon.
 	 */
-	private List<AttackType> fillOrder(Set<Integer> ownedIds, MonsterEntry target, int magicLevel)
+	private List<AttackType> fillOrder(List<EquipmentEntry> owned)
 	{
-		List<EquipmentEntry> owned = new ArrayList<>();
-		for (Integer id : ownedIds)
-		{
-			catalog.byId(id).ifPresent(owned::add);
-		}
 		Map<AttackType, Double> scores = new EnumMap<>(AttackType.class);
 		for (AttackType type : List.of(AttackType.STAB, AttackType.SLASH, AttackType.CRUSH))
 		{
-			List<Loadout> plain = plainLoadouts(owned, type, target, magicLevel);
-			scores.put(type, plain.isEmpty() ? Double.NEGATIVE_INFINITY : ranker.score(plain.get(0).weapon(), type));
+			List<EquipmentEntry> weapons = rankedWeapons(owned, type);
+			scores.put(type, weapons.isEmpty() ? Double.NEGATIVE_INFINITY : ranker.score(weapons.get(0), type));
 		}
 		List<AttackType> melee = new ArrayList<>(scores.keySet());
 		melee.sort(Comparator.comparingDouble((AttackType type) -> scores.get(type)).reversed());
@@ -230,7 +236,13 @@ public class LoadoutBuilder
 	public List<Loadout> plainLoadouts(List<EquipmentEntry> owned, AttackType type, MonsterEntry target,
 		int magicLevel, int limit)
 	{
-		SlotFiller filler = new SlotFiller(owned);
+		return plainLoadouts(owned, new SlotFiller(owned), type, target, magicLevel, limit);
+	}
+
+	/** With a filler already built over {@code owned}, so repeated calls share its per-slot memo. */
+	private List<Loadout> plainLoadouts(List<EquipmentEntry> owned, SlotFiller filler, AttackType type,
+		MonsterEntry target, int magicLevel, int limit)
+	{
 		List<EquipmentEntry> weapons = rankedWeapons(owned, type);
 
 		Optional<String> element = type == AttackType.MAGIC ? target.elementWeakness() : Optional.empty();

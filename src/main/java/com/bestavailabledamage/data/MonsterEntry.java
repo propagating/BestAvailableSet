@@ -35,8 +35,8 @@ public class MonsterEntry
 	String name;
 	String version;
 	int level;
+	// monsters.json also carries weaknessSeverity; nothing reads it yet, so Gson skips it
 	String weaknessElement;
-	int weaknessSeverity;
 	List<String> attributes;
 	boolean slayerMonster;
 	int magicLevel;

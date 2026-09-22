@@ -44,7 +44,7 @@ public class PlayerProfileTest
 {
 	private static MonsterEntry monster(String name)
 	{
-		return new MonsterEntry(1, name, "", 100, null, 0, List.of(), true, 1);
+		return new MonsterEntry(1, name, "", 100, null, List.of(), true, 1);
 	}
 
 	private static PlayerProfile withTask(String task)

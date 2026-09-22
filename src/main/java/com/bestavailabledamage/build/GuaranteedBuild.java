@@ -25,13 +25,26 @@
 package com.bestavailabledamage.build;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A rule that reserves loadout slots: given the plain ranked loadouts and the target, it
  * returns the builds it guarantees (usually zero or one). Returned loadouts carry a
  * {@code reason}; the builder de-duplicates them against each other and the plain builds.
+ *
+ * <p>The shipped rules are {@link LoadoutBuilder#standardBuilds()}: {@link LayeredBuilds}
+ * composes the overlay rules through their finer-grained methods, so those rules'
+ * {@link #make} is only reached when one is registered on its own, as each rule's tests do.
  */
 public interface GuaranteedBuild
 {
 	List<Loadout> make(BuildContext ctx);
+
+	/** The one build a single optional overlay yields on its own: the overlay on the top plain loadout. */
+	static List<Loadout> onTopPlain(Optional<SlotOverlay> overlay, BuildContext ctx)
+	{
+		return overlay
+			.map(o -> List.of(o.applyTo(ctx.topPlain()).guaranteed(o.getReason())))
+			.orElse(List.of());
+	}
 }

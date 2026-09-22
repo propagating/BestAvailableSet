@@ -154,8 +154,10 @@ public class SituationalItemBuildTest
 	public void tableRowsMatchByNamePrefixCaseInsensitively()
 	{
 		SituationalItem salve = SituationalItems.TABLE.stream().filter(r -> r.getReason().equals("vs undead")).findFirst().get();
-		assertTrue(salve.matches(catalog.byId(12018).get()));
-		assertFalse(salve.matches(catalog.byId(19553).get()));
+		// Salve amulet(ei) matches its own prefix and the plain "salve amulet" one; the torture matches none
+		SlotFiller filler = new SlotFiller(List.of(catalog.byId(12018).get(), catalog.byId(19553).get()));
+		assertEquals(List.of("Salve amulet(ei)", "Salve amulet(ei)"),
+			salve.bestPerPrefix(filler, AttackType.STAB).stream().map(EquipmentEntry::getName).collect(Collectors.toList()));
 		assertTrue(SituationalItems.attribute("undead").test(monsters.byId(8058).get()));
 		assertFalse(SituationalItems.attribute("undead").test(monsters.byId(415).get()));
 	}

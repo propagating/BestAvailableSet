@@ -26,7 +26,6 @@ package com.bestavailabledamage.build;
 
 import com.bestavailabledamage.data.EquipmentEntry;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -48,8 +47,8 @@ public class SlayerHelmBuild implements GuaranteedBuild
 		{
 			return Optional.empty();
 		}
-		EquipmentEntry helm = ctx.getFiller().best(ctx.getType(), e -> e.getSlot().equals("head")
-			&& e.getName().toLowerCase(Locale.ROOT).startsWith(NAME_PREFIX));
+		EquipmentEntry helm = ctx.getFiller().best(ctx.getType(), "head",
+			e -> SlotFiller.lowerName(e).startsWith(NAME_PREFIX));
 		if (helm == null)
 		{
 			return Optional.empty();
@@ -61,8 +60,6 @@ public class SlayerHelmBuild implements GuaranteedBuild
 	@Override
 	public List<Loadout> make(BuildContext ctx)
 	{
-		return overlay(ctx)
-			.map(o -> List.of(o.applyTo(ctx.topPlain()).guaranteed(o.getReason())))
-			.orElse(List.of());
+		return GuaranteedBuild.onTopPlain(overlay(ctx), ctx);
 	}
 }

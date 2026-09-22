@@ -114,11 +114,12 @@ public class SharePayload
 			}
 			JsonObject piece = new JsonObject();
 			piece.addProperty("id", entry.getId());
-			if (slot.equals("weapon") && loadout.getBlowpipeDart() != null)
+			EquipmentEntry dart = loadout.dartFor(slot);
+			if (dart != null)
 			{
 				JsonObject vars = new JsonObject();
-				vars.addProperty("blowpipeDartId", loadout.getBlowpipeDart().getId());
-				vars.addProperty("blowpipeDartName", loadout.getBlowpipeDart().getName());
+				vars.addProperty("blowpipeDartId", dart.getId());
+				vars.addProperty("blowpipeDartName", dart.getName());
 				piece.add("itemVars", vars);
 			}
 			equipment.add(slot, piece);

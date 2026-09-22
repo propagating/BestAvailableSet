@@ -72,9 +72,10 @@ public class LoadoutCard extends JPanel
 		{
 			EquipmentEntry entry = loadout.getEquipment().get(slot);
 			String value = entry == null ? "—" : entry.displayName();
-			if (slot.equals("weapon") && loadout.getBlowpipeDart() != null)
+			EquipmentEntry dart = loadout.dartFor(slot);
+			if (dart != null)
 			{
-				value += " with " + loadout.getBlowpipeDart().getName();
+				value += " with " + dart.getName();
 			}
 			JLabel row = new JLabel(capitalise(slot) + ": " + value);
 			row.setFont(FontManager.getRunescapeSmallFont());

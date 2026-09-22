@@ -29,7 +29,6 @@ import com.bestavailabledamage.data.EquipmentEntry;
 import com.bestavailabledamage.data.MonsterEntry;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Predicate;
 import lombok.Value;
 
@@ -41,23 +40,6 @@ public class SituationalItem
 	String slot;
 	List<String> namePrefixes;
 	Predicate<MonsterEntry> condition;
-
-	public boolean matches(EquipmentEntry e)
-	{
-		if (!e.getSlot().equals(slot))
-		{
-			return false;
-		}
-		String name = e.getName().toLowerCase(Locale.ROOT);
-		for (String prefix : namePrefixes)
-		{
-			if (name.startsWith(prefix))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
 
 	/**
 	 * The best owned item for each prefix that has one, in {@code namePrefixes} preference
@@ -72,8 +54,7 @@ public class SituationalItem
 		List<EquipmentEntry> items = new ArrayList<>();
 		for (String prefix : namePrefixes)
 		{
-			EquipmentEntry item = filler.best(type, e -> e.getSlot().equals(slot)
-				&& e.getName().toLowerCase(Locale.ROOT).startsWith(prefix));
+			EquipmentEntry item = filler.best(type, slot, e -> SlotFiller.lowerName(e).startsWith(prefix));
 			if (item != null)
 			{
 				items.add(item);

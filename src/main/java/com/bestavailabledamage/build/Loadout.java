@@ -54,6 +54,12 @@ public class Loadout
 		return equipment.get("weapon");
 	}
 
+	/** The blowpipe's dart when rendering or exporting the weapon slot, else null. */
+	public EquipmentEntry dartFor(String slot)
+	{
+		return slot.equals("weapon") ? blowpipeDart : null;
+	}
+
 	/** Same items, dart, spell and calculator toggles; the name and reason do not matter. */
 	public boolean sameGearAs(Loadout other)
 	{
