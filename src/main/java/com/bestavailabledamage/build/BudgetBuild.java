@@ -32,8 +32,9 @@ import java.util.function.IntUnaryOperator;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * The best plain build using only items at or under the configured GE price. A price of 0
- * (untradeable, or not priced yet this session) counts as within the cap.
+ * The best plain build using only items each at or under the configured GE price (the cap is
+ * per item, not for the whole set). A price of 0 (untradeable, or not priced yet this
+ * session) counts as within the cap.
  */
 @Slf4j
 public class BudgetBuild implements GuaranteedBuild
@@ -58,7 +59,11 @@ public class BudgetBuild implements GuaranteedBuild
 		}
 		if (failures[0] > 0)
 		{
-			log.debug("{} item price lookups failed; treated as free", failures[0]);
+			log.debug("{} of {} item price lookups failed; treated as free", failures[0], ctx.getOwned().size());
+		}
+		if (!pricesUsable(failures[0], ctx.getOwned().size()))
+		{
+			return List.of();
 		}
 		List<Loadout> plain = ctx.getBuilder().plainLoadouts(cheap, ctx.getType(), ctx.getTarget(), ctx.getMagicLevel());
 		if (plain.isEmpty())
@@ -66,8 +71,23 @@ public class BudgetBuild implements GuaranteedBuild
 			return List.of();
 		}
 		Loadout base = plain.get(0);
-		String reason = "Budget, under " + formatGp(cap);
+		String reason = "Budget, under " + formatGp(cap) + " per item";
 		return List.of(base.guaranteed(reason));
+	}
+
+	/**
+	 * Whether the budget card is worth showing after {@code failures} of {@code total} price
+	 * lookups threw. A failed lookup is treated as free, so with enough failures the "budget"
+	 * card is really just the top plain build under a misleading label.
+	 *
+	 * TODO(ryan): choose the policy. Options: always show (today's behaviour); hide when any
+	 * lookup failed (strict: one flaky id hides a useful card); hide when every lookup failed
+	 * (only the wholesale outage case, e.g. prices not loaded yet); or a ratio. Update
+	 * BudgetBuildTest.priceLookupFailuresCountAsFree to match.
+	 */
+	static boolean pricesUsable(int failures, int total)
+	{
+		return true;
 	}
 
 	private static int price(IntUnaryOperator lookup, int id, int[] failures)
@@ -83,12 +103,18 @@ public class BudgetBuild implements GuaranteedBuild
 		}
 	}
 
-	/** 100000 → "100k", 2000000 → "2m", 2500000 → "2.5m", 1500 → "1500 gp". */
+	/** 100000 → "100k", 2000000 → "2m", 2500000 → "2.5m", 1234567 → "1.23m", 1500 → "1500 gp". */
 	static String formatGp(int gp)
 	{
-		if (gp >= 1_000_000 && gp % 100_000 == 0)
+		if (gp >= 1_000_000)
 		{
-			return gp % 1_000_000 == 0 ? (gp / 1_000_000) + "m" : String.format(Locale.ROOT, "%.1fm", gp / 1_000_000.0);
+			if (gp % 1_000_000 == 0)
+			{
+				return (gp / 1_000_000) + "m";
+			}
+			// two decimals, trailing zeros dropped: 2.50 → 2.5, 1.05 stays, 2.00 (rounded) → 2
+			String millions = String.format(Locale.ROOT, "%.2f", gp / 1_000_000.0);
+			return millions.replaceFirst("\\.?0+$", "") + "m";
 		}
 		if (gp >= 1_000 && gp % 1_000 == 0)
 		{

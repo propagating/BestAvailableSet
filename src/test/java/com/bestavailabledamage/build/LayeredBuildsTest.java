@@ -68,7 +68,7 @@ public class LayeredBuildsTest
 			"Inquisitor's mace (Slayer helm, if on task)",
 			"Emberlight (vs demon, Elite Void)",
 			"Emberlight (vs demon)",
-			"Inquisitor's mace (Budget, under 100k)",
+			"Inquisitor's mace (Budget, under 100k per item)",
 			"Ghrazi rapier"), names(loadouts));
 
 		Loadout combined = loadouts.get(0);

@@ -69,8 +69,8 @@ public class BudgetBuildTest
 		BuildOptions options = BuildOptions.builder().itemPrice(prices).build();
 		List<Loadout> loadouts = builder.build(everything, AttackType.SLASH, abyssalDemon, 99, options);
 		Loadout b = loadouts.get(0);
-		assertEquals("Budget, under 100k", b.getReason());
-		assertEquals("Dragon scimitar (Budget, under 100k)", b.getName());
+		assertEquals("Budget, under 100k per item", b.getReason());
+		assertEquals("Dragon scimitar (Budget, under 100k per item)", b.getName());
 		assertEquals("Neitiznot faceguard", b.getEquipment().get("head").getName());
 		assertEquals("Infernal cape", b.getEquipment().get("cape").getName());
 		assertEquals("Rada's blessing 4", b.getEquipment().get("ammo").getName());
@@ -100,7 +100,7 @@ public class BudgetBuildTest
 			BuildOptions.builder().itemPrice(broken).build());
 		// every item is "free", so the budget build equals the top plain build (the rapier) and
 		// the plain copy is de-duplicated; the whip follows
-		assertEquals("Budget, under 100k", loadouts.get(0).getReason());
+		assertEquals("Budget, under 100k per item", loadouts.get(0).getReason());
 		assertEquals("Ghrazi rapier", loadouts.get(0).weapon().getName());
 		assertEquals("Abyssal whip", loadouts.get(1).weapon().getName());
 	}
@@ -112,5 +112,11 @@ public class BudgetBuildTest
 		assertEquals("2m", BudgetBuild.formatGp(2_000_000));
 		assertEquals("1500 gp", BudgetBuild.formatGp(1_500));
 		assertEquals("2.5m", BudgetBuild.formatGp(2_500_000));
+		// anything from a million up stays in millions rather than falling back to "k" or "gp"
+		assertEquals("1.05m", BudgetBuild.formatGp(1_050_000));
+		assertEquals("1.23m", BudgetBuild.formatGp(1_234_567));
+		assertEquals("10m", BudgetBuild.formatGp(10_000_000));
+		assertEquals("2m", BudgetBuild.formatGp(1_999_999));
+		assertEquals("999k", BudgetBuild.formatGp(999_000));
 	}
 }
