@@ -77,17 +77,13 @@ public class BudgetBuild implements GuaranteedBuild
 
 	/**
 	 * Whether the budget card is worth showing after {@code failures} of {@code total} price
-	 * lookups threw. A failed lookup is treated as free, so with enough failures the "budget"
-	 * card is really just the top plain build under a misleading label.
-	 *
-	 * TODO(ryan): choose the policy. Options: always show (today's behaviour); hide when any
-	 * lookup failed (strict: one flaky id hides a useful card); hide when every lookup failed
-	 * (only the wholesale outage case, e.g. prices not loaded yet); or a ratio. Update
-	 * BudgetBuildTest.priceLookupFailuresCountAsFree to match.
+	 * lookups threw. A failed lookup is treated as free, so if every lookup failed (prices
+	 * not loaded, say) the "budget" card would just be the top plain build under a misleading
+	 * label. A few failures are tolerated: one flaky id should not hide a useful card.
 	 */
 	static boolean pricesUsable(int failures, int total)
 	{
-		return true;
+		return total == 0 || failures < total;
 	}
 
 	private static int price(IntUnaryOperator lookup, int id, int[] failures)

@@ -40,6 +40,7 @@ import java.util.stream.Collectors;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class BudgetBuildTest
@@ -90,7 +91,7 @@ public class BudgetBuildTest
 	}
 
 	@Test
-	public void priceLookupFailuresCountAsFree()
+	public void noBudgetCardWhenEveryPriceLookupFails()
 	{
 		IntUnaryOperator broken = id ->
 		{
@@ -98,11 +99,41 @@ public class BudgetBuildTest
 		};
 		List<Loadout> loadouts = builder.build(everything, AttackType.SLASH, abyssalDemon, 99,
 			BuildOptions.builder().itemPrice(broken).build());
-		// every item is "free", so the budget build equals the top plain build (the rapier) and
-		// the plain copy is de-duplicated; the whip follows
-		assertEquals("Budget, under 100k per item", loadouts.get(0).getReason());
+		// with no prices at all every item would count as free and the "budget" card would just
+		// be the top plain build under a misleading label, so it is dropped; the plain builds
+		// fill in
+		assertFalse(budget(loadouts).isPresent());
 		assertEquals("Ghrazi rapier", loadouts.get(0).weapon().getName());
 		assertEquals("Abyssal whip", loadouts.get(1).weapon().getName());
+	}
+
+	@Test
+	public void aFewFailedLookupsStillCountAsFree()
+	{
+		// one flaky id must not hide the card: the faceguard's lookup throws, so it counts as
+		// free and stays in the budget build
+		IntUnaryOperator flaky = id ->
+		{
+			if (id == 24271)
+			{
+				throw new IllegalStateException("no price");
+			}
+			return prices.applyAsInt(id);
+		};
+		Loadout b = budget(builder.build(everything, AttackType.SLASH, abyssalDemon, 99,
+			BuildOptions.builder().itemPrice(flaky).build())).get();
+		assertEquals("Dragon scimitar", b.weapon().getName());
+		assertEquals("Neitiznot faceguard", b.getEquipment().get("head").getName());
+	}
+
+	@Test
+	public void pricesAreUsableUnlessEveryLookupFailed()
+	{
+		assertTrue(BudgetBuild.pricesUsable(0, 10));
+		assertTrue(BudgetBuild.pricesUsable(9, 10));
+		assertFalse(BudgetBuild.pricesUsable(10, 10));
+		// nothing owned means nothing failed either; the plain pass decides there is no card
+		assertTrue(BudgetBuild.pricesUsable(0, 0));
 	}
 
 	@Test
