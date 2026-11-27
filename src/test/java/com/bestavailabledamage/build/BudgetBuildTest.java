@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.IntUnaryOperator;
+import java.util.function.IntToLongFunction;
 import java.util.stream.Collectors;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -52,7 +52,7 @@ public class BudgetBuildTest
 	private final Set<Integer> everything = catalog.all().stream().map(EquipmentEntry::getId).collect(Collectors.toSet());
 
 	// everything costs 1m except a few cheap or untradeable items
-	private final IntUnaryOperator prices = id -> Map.of(
+	private final IntToLongFunction prices = id -> Map.of(
 		4587, 60_000,     // Dragon scimitar
 		24271, 50_000,    // Neitiznot faceguard
 		21295, 0,         // Infernal cape (untradeable)
@@ -93,7 +93,7 @@ public class BudgetBuildTest
 	@Test
 	public void noBudgetCardWhenEveryPriceLookupFails()
 	{
-		IntUnaryOperator broken = id ->
+		IntToLongFunction broken = id ->
 		{
 			throw new IllegalStateException("no prices");
 		};
@@ -112,13 +112,13 @@ public class BudgetBuildTest
 	{
 		// one flaky id must not hide the card: the faceguard's lookup throws, so it counts as
 		// free and stays in the budget build
-		IntUnaryOperator flaky = id ->
+		IntToLongFunction flaky = id ->
 		{
 			if (id == 24271)
 			{
 				throw new IllegalStateException("no price");
 			}
-			return prices.applyAsInt(id);
+			return prices.applyAsLong(id);
 		};
 		Loadout b = budget(builder.build(everything, AttackType.SLASH, abyssalDemon, 99,
 			BuildOptions.builder().itemPrice(flaky).build())).get();

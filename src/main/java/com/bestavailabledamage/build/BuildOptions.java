@@ -24,7 +24,7 @@
  */
 package com.bestavailabledamage.build;
 
-import java.util.function.IntUnaryOperator;
+import java.util.function.IntToLongFunction;
 import lombok.Builder;
 import lombok.Value;
 
@@ -49,7 +49,7 @@ public class BuildOptions
 	int budgetMaxPrice = DEFAULT_BUDGET_MAX_PRICE;
 	/** Item id to GE price; 0 means untradeable or unknown, which counts as within the cap. */
 	@Builder.Default
-	IntUnaryOperator itemPrice = id -> 0;
+	IntToLongFunction itemPrice = id -> 0L;
 	/** True when the client confirms the current slayer task matches the target. */
 	@Builder.Default
 	boolean onSlayerTask = false;

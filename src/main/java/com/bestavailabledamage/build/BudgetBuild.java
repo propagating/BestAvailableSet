@@ -28,7 +28,7 @@ import com.bestavailabledamage.data.EquipmentEntry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.IntUnaryOperator;
+import java.util.function.IntToLongFunction;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -86,11 +86,11 @@ public class BudgetBuild implements GuaranteedBuild
 		return total == 0 || failures < total;
 	}
 
-	private static int price(IntUnaryOperator lookup, int id, int[] failures)
+	private static long price(IntToLongFunction lookup, int id, int[] failures)
 	{
 		try
 		{
-			return Math.max(0, lookup.applyAsInt(id));
+			return Math.max(0L, lookup.applyAsLong(id));
 		}
 		catch (RuntimeException e)
 		{
